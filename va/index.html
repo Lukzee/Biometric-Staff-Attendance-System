@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <title>Voice Login</title>
+    <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded" rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        html,
+        body {
+            height: 100%;
+            background: #fff;
+            font-family: Arial, sans-serif;
+        }
+
+        .container {
+            height: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-direction: column;
+            text-align: center;
+        }
+
+        .mic {
+            font-size: 60px;
+            cursor: pointer;
+            color: blue;
+        }
+
+        .wave {
+            margin-top: 1rem;
+            display: none;
+            height: 10px;
+            background: linear-gradient(to right, #0f0, #0ff);
+            animation: waveAnim 0.5s infinite alternate;
+        }
+
+        @keyframes waveAnim {
+            from {
+                width: 30%
+            }
+
+            to {
+                width: 90%
+            }
+        }
+
+        h2 {
+            font-size: 24px;
+            margin-bottom: 20px;
+            color: blue;
+        }
+
+        .status {
+            font-size: 18px;
+            margin-top: 10px;
+            color: blue;
+        }
+
+        .footer {
+            position: absolute;
+            bottom: 10px;
+            left: 50%;
+            transform: translateX(-50%);
+            font-size: 20px;
+        }
+
+        .footer a {
+            color: blue;
+            text-decoration: none;
+        }
+
+        .footer a:hover {
+            text-decoration: underline;
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="container">
+        <h2>Login with Your Voice</h2>
+        <input type="hidden" id="login_voice">
+
+        <span class="material-symbols-rounded mic" onclick="loginWithVoice()">mic</span>
+        <div class="wave" id="loginWave"></div>
+        <div class="status" id="loginStatus"></div>
+    </div>
+
+    <div class="footer">
+        <a href="../fa/index.html">Switch to Face</a>
+    </div>
+
+    <script>
+        function loginWithVoice() {
+            const wave = document.getElementById("loginWave");
+            const status = document.getElementById("loginStatus");
+
+            if (!('webkitSpeechRecognition' in window)) return alert('Speech recognition not supported');
+
+            const recognition = new webkitSpeechRecognition();
+            recognition.lang = 'en-US';
+            recognition.continuous = false;
+            recognition.interimResults = false;
+
+            wave.style.display = 'block';
+            status.textContent = 'Listening...';
+
+            recognition.onresult = function (e) {
+                wave.style.display = 'none';
+                const voice = e.results[0][0].transcript.toLowerCase();
+                document.getElementById("login_voice").value = voice;
+
+                const xhr = new XMLHttpRequest();
+                xhr.open("POST", "process.php", true);
+                xhr.setRequestHeader("Content-Type", "application/x-www-form-urlencoded");
+                xhr.send("action=login&voice=" + encodeURIComponent(voice));
+
+                xhr.onload = function () {
+                    if (xhr.status === 200) {
+                        const res = xhr.responseText;
+
+                        status.textContent = res;
+                    }
+                };
+            };
+
+            recognition.onerror = () => {
+                wave.style.display = 'none';
+                status.textContent = "Error or canceled.";
+            };
+
+            recognition.start();
+        }
+    </script>
+
+</body>
+
+</html>
